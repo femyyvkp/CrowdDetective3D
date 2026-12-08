@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crowd Detective 3D</title>
+<style>
+body { margin: 0; overflow: hidden; background: #111; font-family: Arial; }
+#info {
+  position: fixed; top: 15px; left: 15px; color: white;
+  background: #000b; padding: 14px; border-radius: 8px;
+  line-height: 1.6;
+}
+</style>
+</head>
+<body>
+<div id="info">
+  <b>🕵️ CROWD DETECTIVE 3D</b><br>
+  WASD / Arrow keys: Move<br>
+  E: Investigate evidence<br>
+  <span id="message">Find the glowing evidence!</span>
+</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x91b8d0);
+scene.fog = new THREE.Fog(0x91b8d0, 25, 100);
+
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 200);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x526070, 2));
+const sun = new THREE.DirectionalLight(0xffffff, 2);
+sun.position.set(10, 20, 10);
+sun.castShadow = true;
+scene.add(sun);
+
+// City ground
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(120, 120),
+  new THREE.MeshStandardMaterial({color:0x526b52})
+);
+ground.rotation.x = -Math.PI/2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Roads
+function road(x,z,w,d) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(w,0.05,d),
+    new THREE.MeshStandardMaterial({color:0x33383d})
+  );
+  mesh.position.set(x,0.03,z);
+  scene.add(mesh);
+}
+road(0,0,120,9);
+road(0,0,9,120);
+
+// Buildings
+function building(x,z,w,h,d,color) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(w,h,d),
+    new THREE.MeshStandardMaterial({color})
+  );
+  mesh.position.set(x,h/2,z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+building(-12, -12, 9, 12, 9, 0x8d9299);
+building(13, -13, 10, 17, 10, 0xb7a18c);
+building(-13, 13, 10, 9, 10, 0x9b826d);
+building(14, 14, 10, 14, 10, 0x778b9b);
+
+// Detective
+const detective = new THREE.Group();
+const body = new THREE.Mesh(
+  new THREE.BoxGeometry(0.8,1.2,0.5),
+  new THREE.MeshStandardMaterial({color:0x172b48})
+);
+body.position.y = 1;
+body.castShadow = true;
+detective.add(body);
+
+const head = new THREE.Mesh(
+  new THREE.SphereGeometry(0.32,20,20),
+  new THREE.MeshStandardMaterial({color:0xd5a078})
+);
+head.position.y = 1.85;
+detective.add(head);
+
+const hat = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.38,0.38,0.13,20),
+  new THREE.MeshStandardMaterial({color:0x151b27})
+);
+hat.position.y = 2.17;
+detective.add(hat);
+
+detective.position.set(0,0,4);
+scene.add(detective);
+
+// Evidence clue
+const evidence = new THREE.Mesh(
+  new THREE.OctahedronGeometry(0.55),
+  new THREE.MeshStandardMaterial({
+    color:0xffd700,
+    emissive:0x997000
+  })
+);
+evidence.position.set(5,0.8,-5);
+scene.add(evidence);
+
+// NPC pedestrians
+const npcs = [];
+for(let i=0;i<5;i++){
+  const npc = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.35,1,4,8),
+    new THREE.MeshStandardMaterial({color:[0x9b3333,0x315b9b,0x45805a,0x997a42,0x68458a][i]})
+  );
+  npc.position.set(-7+i*3,1,7);
+  scene.add(npc);
+  npcs.push(npc);
+}
+
+// Controls
+const keys = {};
+addEventListener('keydown', e => {
+  keys[e.key.toLowerCase()] = true;
+  if(e.key.toLowerCase()==='e') investigate();
+});
+addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+let collected = false;
+
+function investigate() {
+  if(detective.position.distanceTo(evidence.position)<3 && !collected) {
+    collected = true;
+    scene.remove(evidence);
+    document.getElementById('message').textContent =
+      'Evidence collected! A mysterious golden object...';
+  } else if(!collected) {
+    document.getElementById('message').textContent =
+      'No evidence nearby. Explore the city!';
+  }
+}
+
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const delta = clock.getDelta();
+
+  const direction = new THREE.Vector3();
+  if(keys['w'] || keys['arrowup']) direction.z -= 1;
+  if(keys['s'] || keys['arrowdown']) direction.z += 1;
+  if(keys['a'] || keys['arrowleft']) direction.x -= 1;
+  if(keys['d'] || keys['arrowright']) direction.x += 1;
+
+  if(direction.length()>0) {
+    direction.normalize();
+    detective.position.addScaledVector(direction,6*delta);
+    detective.rotation.y = Math.atan2(direction.x,direction.z);
+  }
+
+  npcs.forEach((npc,i) => {
+    npc.position.x += Math.sin(clock.elapsedTime+i)*delta*0.5;
+  });
+
+  evidence.rotation.y += delta;
+  evidence.position.y = 0.8 + Math.sin(clock.elapsedTime*2)*0.15;
+
+  camera.position.lerp(
+    new THREE.Vector3(detective.position.x, detective.position.y+7, detective.position.z+11),
+    0.08
+  );
+  camera.lookAt(detective.position.x, detective.position.y+1, detective.position.z);
+
+  renderer.render(scene,camera);
+}
+
+animate();
+
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
