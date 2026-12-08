@@ -4,193 +4,1249 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Crowd Detective 3D</title>
+
 <style>
-body { margin: 0; overflow: hidden; background: #111; font-family: Arial; }
-#info {
-  position: fixed; top: 15px; left: 15px; color: white;
-  background: #000b; padding: 14px; border-radius: 8px;
-  line-height: 1.6;
+* {
+    box-sizing: border-box;
 }
+
+body {
+    margin: 0;
+    overflow: hidden;
+    background: #080d15;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+canvas {
+    display: block;
+}
+
+#creation {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    background: linear-gradient(135deg,#080d15,#172a40);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.panel {
+    background: rgba(10,20,32,.96);
+    padding: 35px;
+    width: 380px;
+    max-width: 92%;
+    border: 1px solid #536b82;
+    border-radius: 15px;
+    box-shadow: 0 0 35px #000;
+}
+
+h1 {
+    color: #e8b96c;
+    text-align: center;
+}
+
+h2 {
+    color: #e8b96c;
+}
+
+label {
+    display: block;
+    margin-top: 15px;
+}
+
+input, select {
+    width: 100%;
+    padding: 12px;
+    margin-top: 7px;
+    background: #17283b;
+    color: white;
+    border: 1px solid #536b82;
+    border-radius: 6px;
+}
+
+button {
+    background: #c18d49;
+    border: none;
+    padding: 12px 18px;
+    color: white;
+    cursor: pointer;
+    border-radius: 6px;
+    margin-top: 12px;
+    font-weight: bold;
+}
+
+button:hover {
+    background: #e0a958;
+}
+
+#hud {
+    display: none;
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+}
+
+#stats {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    background: rgba(0,0,0,.75);
+    padding: 15px;
+    border-radius: 8px;
+    line-height: 1.8;
+}
+
+#instructions {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,.8);
+    padding: 12px 20px;
+    border-radius: 8px;
+    text-align: center;
+    width: max-content;
+    max-width: 95%;
+}
+
+#interaction {
+    display: none;
+    pointer-events: auto;
+    position: absolute;
+    bottom: 100px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 350px;
+    max-width: 90%;
+    background: rgba(8,15,25,.97);
+    border: 1px solid #c18d49;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+}
+
+#journal {
+    display: none;
+    pointer-events: auto;
+    position: absolute;
+    right: 15px;
+    top: 15px;
+    width: 280px;
+    max-height: 75vh;
+    overflow-y: auto;
+    background: rgba(8,15,25,.95);
+    padding: 15px;
+    border: 1px solid #c18d49;
+    border-radius: 10px;
+}
+
+#journal ul {
+    padding-left: 20px;
+}
+
+#toast {
+    position: absolute;
+    top: 110px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,.85);
+    padding: 12px 20px;
+    display: none;
+    border-radius: 8px;
+}
+
+.small {
+    color: #aab9c8;
+    font-size: 13px;
+}
+
 </style>
 </head>
+
 <body>
-<div id="info">
-  <b>🕵️ CROWD DETECTIVE 3D</b><br>
-  WASD / Arrow keys: Move<br>
-  E: Investigate evidence<br>
-  <span id="message">Find the glowing evidence!</span>
+
+<div id="creation">
+    <div class="panel">
+
+        <h1>CROWD DETECTIVE 3D</h1>
+        <p style="text-align:center;color:#aab9c8">
+            Your city. Your life. Your investigation.
+        </p>
+
+        <label>Detective Name</label>
+        <input id="playerName" value="Detective">
+
+        <label>Character Gender</label>
+        <select id="gender">
+            <option>Male</option>
+            <option>Female</option>
+        </select>
+
+        <label>Romance Preference</label>
+        <select id="romance">
+            <option value="all">All genders</option>
+            <option value="male">Male characters</option>
+            <option value="female">Female characters</option>
+            <option value="none">No romance</option>
+        </select>
+
+        <button onclick="startGame()" style="width:100%">
+            ENTER THE CITY
+        </button>
+
+        <p class="small">
+            WASD = Move | SHIFT = Run | E = Interact |
+            J = Journal | R = Weather
+        </p>
+
+    </div>
+</div>
+
+<div id="hud">
+
+    <div id="stats">
+        <div><b id="displayName">Detective</b></div>
+        <div id="clock">08:00 AM</div>
+        <div>Location: City Center</div>
+        <div id="weather">Weather: Clear</div>
+        <div id="status">Status: Exploring</div>
+    </div>
+
+    <div id="journal">
+        <h2>Detective Journal</h2>
+        <p>Collected evidence:</p>
+        <ul id="evidenceList"></ul>
+
+        <h3>Relationships</h3>
+        <ul id="relationshipList"></ul>
+
+        <button onclick="toggleJournal()">Close Journal</button>
+    </div>
+
+    <div id="interaction">
+        <h2 id="npcName">Character</h2>
+        <p id="dialogue"></p>
+        <div id="choices"></div>
+        <button onclick="closeInteraction()">Leave</button>
+    </div>
+
+    <div id="toast"></div>
+
+    <div id="instructions">
+        WASD: Move | SHIFT: Run | E: Interact | J: Journal | R: Weather
+    </div>
+
 </div>
 
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x91b8d0);
-scene.fog = new THREE.Fog(0x91b8d0, 25, 100);
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
-const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 200);
-const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-document.body.appendChild(renderer.domElement);
+/* -------------------------------
+   GAME SETTINGS
+-------------------------------- */
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x526070, 2));
-const sun = new THREE.DirectionalLight(0xffffff, 2);
-sun.position.set(10, 20, 10);
-sun.castShadow = true;
-scene.add(sun);
+let scene, camera, renderer;
+let player;
+let clock = 8;
+let weather = "Clear";
+let running = false;
+let activeNPC = null;
+let journalOpen = false;
 
-// City ground
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(120, 120),
-  new THREE.MeshStandardMaterial({color:0x526b52})
-);
-ground.rotation.x = -Math.PI/2;
-ground.receiveShadow = true;
-scene.add(ground);
-
-// Roads
-function road(x,z,w,d) {
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(w,0.05,d),
-    new THREE.MeshStandardMaterial({color:0x33383d})
-  );
-  mesh.position.set(x,0.03,z);
-  scene.add(mesh);
-}
-road(0,0,120,9);
-road(0,0,9,120);
-
-// Buildings
-function building(x,z,w,h,d,color) {
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(w,h,d),
-    new THREE.MeshStandardMaterial({color})
-  );
-  mesh.position.set(x,h/2,z);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  scene.add(mesh);
-}
-building(-12, -12, 9, 12, 9, 0x8d9299);
-building(13, -13, 10, 17, 10, 0xb7a18c);
-building(-13, 13, 10, 9, 10, 0x9b826d);
-building(14, 14, 10, 14, 10, 0x778b9b);
-
-// Detective
-const detective = new THREE.Group();
-const body = new THREE.Mesh(
-  new THREE.BoxGeometry(0.8,1.2,0.5),
-  new THREE.MeshStandardMaterial({color:0x172b48})
-);
-body.position.y = 1;
-body.castShadow = true;
-detective.add(body);
-
-const head = new THREE.Mesh(
-  new THREE.SphereGeometry(0.32,20,20),
-  new THREE.MeshStandardMaterial({color:0xd5a078})
-);
-head.position.y = 1.85;
-detective.add(head);
-
-const hat = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.38,0.38,0.13,20),
-  new THREE.MeshStandardMaterial({color:0x151b27})
-);
-hat.position.y = 2.17;
-detective.add(hat);
-
-detective.position.set(0,0,4);
-scene.add(detective);
-
-// Evidence clue
-const evidence = new THREE.Mesh(
-  new THREE.OctahedronGeometry(0.55),
-  new THREE.MeshStandardMaterial({
-    color:0xffd700,
-    emissive:0x997000
-  })
-);
-evidence.position.set(5,0.8,-5);
-scene.add(evidence);
-
-// NPC pedestrians
-const npcs = [];
-for(let i=0;i<5;i++){
-  const npc = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.35,1,4,8),
-    new THREE.MeshStandardMaterial({color:[0x9b3333,0x315b9b,0x45805a,0x997a42,0x68458a][i]})
-  );
-  npc.position.set(-7+i*3,1,7);
-  scene.add(npc);
-  npcs.push(npc);
-}
-
-// Controls
 const keys = {};
-addEventListener('keydown', e => {
-  keys[e.key.toLowerCase()] = true;
-  if(e.key.toLowerCase()==='e') investigate();
-});
-addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
 
-let collected = false;
+const evidence = [];
+const relationships = {};
 
-function investigate() {
-  if(detective.position.distanceTo(evidence.position)<3 && !collected) {
-    collected = true;
-    scene.remove(evidence);
-    document.getElementById('message').textContent =
-      'Evidence collected! A mysterious golden object...';
-  } else if(!collected) {
-    document.getElementById('message').textContent =
-      'No evidence nearby. Explore the city!';
-  }
+let detective = {
+    name: "Detective",
+    gender: "Male",
+    romance: "all"
+};
+
+const npcs = [];
+
+const evidenceObjects = [];
+
+const worldObjects = [];
+
+/* -------------------------------
+   ORIGINAL CHARACTERS
+-------------------------------- */
+
+const characters = [
+
+{
+    name: "Aman",
+    role: "Journalist",
+    personality: "Curious, intelligent and observant",
+    secret: "He has been investigating a mysterious disappearance.",
+    dialogue: "I have been following a strange story in this city.",
+    color: 0x356d9a,
+    gender: "male"
+},
+
+{
+    name: "Femi",
+    role: "Software Developer",
+    personality: "Creative, thoughtful and analytical",
+    secret: "Femi discovered unusual activity in a computer system.",
+    dialogue: "Something unusual has been happening around the city.",
+    color: 0x368c71,
+    gender: "male"
+},
+
+{
+    name: "Khairu",
+    role: "Medical Student",
+    personality: "Calm, caring and observant",
+    secret: "Khairu noticed something suspicious near the hospital.",
+    dialogue: "People sometimes hide more than they reveal.",
+    color: 0x9c5278,
+    gender: "male"
+},
+
+{
+    name: "Sharukh",
+    role: "Business Owner",
+    personality: "Confident, ambitious and secretive",
+    secret: "Sharukh knows something about a suspicious business deal.",
+    dialogue: "This city has many interesting stories.",
+    color: 0xa27c39,
+    gender: "male"
+},
+
+{
+    name: "Emin",
+    role: "Photographer",
+    personality: "Friendly, artistic and adventurous",
+    secret: "Emin captured a photograph connected to a crime scene.",
+    dialogue: "I see things through my camera that others miss.",
+    color: 0x7954a8,
+    gender: "male"
 }
 
-const clock = new THREE.Clock();
+];
+
+/* -------------------------------
+   START GAME
+-------------------------------- */
+
+window.startGame = function() {
+
+    detective.name =
+        document.getElementById("playerName").value || "Detective";
+
+    detective.gender =
+        document.getElementById("gender").value;
+
+    detective.romance =
+        document.getElementById("romance").value;
+
+    document.getElementById("creation").style.display = "none";
+    document.getElementById("hud").style.display = "block";
+
+    document.getElementById("displayName").textContent =
+        detective.name;
+
+    init();
+
+};
+
+/* -------------------------------
+   INITIALIZE THREE.JS
+-------------------------------- */
+
+function init() {
+
+    scene = new THREE.Scene();
+
+    scene.background = new THREE.Color(0x8297a9);
+
+    scene.fog = new THREE.Fog(0x8297a9, 35, 150);
+
+    camera = new THREE.PerspectiveCamera(
+        65,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        500
+    );
+
+    renderer = new THREE.WebGLRenderer({
+        antialias: true
+    });
+
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio, 2)
+    );
+
+    renderer.shadowMap.enabled = true;
+
+    document.body.appendChild(renderer.domElement);
+
+    const ambient = new THREE.HemisphereLight(
+        0xffffff,
+        0x39485c,
+        2
+    );
+
+    scene.add(ambient);
+
+    const sunlight = new THREE.DirectionalLight(
+        0xffffff,
+        2
+    );
+
+    sunlight.position.set(30, 50, 20);
+
+    sunlight.castShadow = true;
+
+    scene.add(sunlight);
+
+    createGround();
+
+    createRoads();
+
+    createBuildings();
+
+    createStreetLights();
+
+    createPlayer();
+
+    createCharacters();
+
+    createEvidence();
+
+    window.addEventListener("resize", resize);
+
+    window.addEventListener("keydown", keyDown);
+
+    window.addEventListener("keyup", keyUp);
+
+    animate();
+
+}
+
+/* -------------------------------
+   GROUND
+-------------------------------- */
+
+function createGround() {
+
+    const geometry = new THREE.PlaneGeometry(300, 300);
+
+    const material = new THREE.MeshStandardMaterial({
+        color: 0x53634f
+    });
+
+    const ground = new THREE.Mesh(geometry, material);
+
+    ground.rotation.x = -Math.PI / 2;
+
+    ground.receiveShadow = true;
+
+    scene.add(ground);
+
+}
+
+/* -------------------------------
+   ROADS
+-------------------------------- */
+
+function createRoads() {
+
+    const material = new THREE.MeshStandardMaterial({
+        color: 0x24292f
+    });
+
+    for (let i = -2; i <= 2; i++) {
+
+        const road = new THREE.Mesh(
+            new THREE.BoxGeometry(12, 0.08, 300),
+            material
+        );
+
+        road.position.set(i * 35, 0.05, 0);
+
+        scene.add(road);
+
+        const road2 = new THREE.Mesh(
+            new THREE.BoxGeometry(300, 0.08, 12),
+            material
+        );
+
+        road2.position.set(0, 0.05, i * 35);
+
+        scene.add(road2);
+
+    }
+
+}
+
+/* -------------------------------
+   BUILDINGS
+-------------------------------- */
+
+function createBuildings() {
+
+    const buildingColors = [
+        0x65717d,
+        0x777c85,
+        0x526475,
+        0x806c60,
+        0x49586a
+    ];
+
+    for (let x = -5; x <= 5; x++) {
+
+        for (let z = -5; z <= 5; z++) {
+
+            if (Math.random() > 0.65) continue;
+
+            if (Math.abs(x) < 1 && Math.abs(z) < 1) continue;
+
+            const height = 8 + Math.random() * 20;
+
+            const building = new THREE.Mesh(
+                new THREE.BoxGeometry(
+                    13,
+                    height,
+                    13
+                ),
+                new THREE.MeshStandardMaterial({
+                    color: buildingColors[
+                        Math.floor(Math.random() * buildingColors.length)
+                    ]
+                })
+            );
+
+            building.position.set(
+                x * 35,
+                height / 2,
+                z * 35
+            );
+
+            building.castShadow = true;
+
+            building.receiveShadow = true;
+
+            scene.add(building);
+
+            // Windows
+
+            const windowMaterial = new THREE.MeshBasicMaterial({
+                color: 0xe3c98c
+            });
+
+            for (let wy = 2; wy < height - 1; wy += 3) {
+
+                for (let wx = -4; wx <= 4; wx += 4) {
+
+                    const windowMesh = new THREE.Mesh(
+                        new THREE.BoxGeometry(1.5, 1.5, 0.15),
+                        windowMaterial
+                    );
+
+                    windowMesh.position.set(
+                        building.position.x + wx,
+                        wy,
+                        building.position.z + 6.6
+                    );
+
+                    scene.add(windowMesh);
+
+                }
+
+            }
+
+        }
+
+    }
+
+}
+
+/* -------------------------------
+   STREETLIGHTS
+-------------------------------- */
+
+function createStreetLights() {
+
+    for (let i = -4; i <= 4; i++) {
+
+        for (let j = -4; j <= 4; j++) {
+
+            const pole = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.12, 0.15, 6),
+                new THREE.MeshStandardMaterial({
+                    color: 0x333333
+                })
+            );
+
+            pole.position.set(
+                i * 35 + 9,
+                3,
+                j * 35 + 9
+            );
+
+            scene.add(pole);
+
+            const lamp = new THREE.Mesh(
+                new THREE.SphereGeometry(0.35, 12, 12),
+                new THREE.MeshBasicMaterial({
+                    color: 0xffdd99
+                })
+            );
+
+            lamp.position.set(
+                i * 35 + 9,
+                6,
+                j * 35 + 9
+            );
+
+            scene.add(lamp);
+
+        }
+
+    }
+
+}
+
+/* -------------------------------
+   PLAYER
+-------------------------------- */
+
+function createPlayer() {
+
+    player = new THREE.Group();
+
+    const body = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.65, 1.2, 4, 8),
+        new THREE.MeshStandardMaterial({
+            color: 0x202d44
+        })
+    );
+
+    body.position.y = 1.3;
+
+    body.castShadow = true;
+
+    player.add(body);
+
+    const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.48, 16, 16),
+        new THREE.MeshStandardMaterial({
+            color: 0xc99470
+        })
+    );
+
+    head.position.y = 2.45;
+
+    player.add(head);
+
+    player.position.set(0, 0, 0);
+
+    scene.add(player);
+
+}
+
+/* -------------------------------
+   CREATE ORIGINAL NPCs
+-------------------------------- */
+
+function createCharacters() {
+
+    const positions = [
+        [-8, -5],
+        [8, -5],
+        [-8, 8],
+        [10, 10],
+        [0, -13]
+    ];
+
+    characters.forEach((data, index) => {
+
+        const npc = new THREE.Group();
+
+        const body = new THREE.Mesh(
+            new THREE.CapsuleGeometry(0.6, 1.1, 4, 8),
+            new THREE.MeshStandardMaterial({
+                color: data.color
+            })
+        );
+
+        body.position.y = 1.25;
+
+        body.castShadow = true;
+
+        npc.add(body);
+
+        const head = new THREE.Mesh(
+            new THREE.SphereGeometry(0.45, 16, 16),
+            new THREE.MeshStandardMaterial({
+                color: 0xc99470
+            })
+        );
+
+        head.position.y = 2.35;
+
+        npc.add(head);
+
+        npc.position.set(
+            positions[index][0],
+            0,
+            positions[index][1]
+        );
+
+        npc.userData = data;
+
+        scene.add(npc);
+
+        npcs.push(npc);
+
+        relationships[data.name] = {
+            trust: 0,
+            friendship: 0,
+            affection: 0
+        };
+
+    });
+
+}
+
+/* -------------------------------
+   EVIDENCE
+-------------------------------- */
+
+function createEvidence() {
+
+    const clues = [
+
+        {
+            name: "Mysterious Photograph",
+            description: "A photograph found near the city road.",
+            position: [5, 0.8, 5]
+        },
+
+        {
+            name: "Bloodstained Note",
+            description: "A note containing an unfamiliar name.",
+            position: [-12, 0.8, 8]
+        },
+
+        {
+            name: "Broken Watch",
+            description: "A damaged watch found near an alley.",
+            position: [14, 0.8, -12]
+        }
+
+    ];
+
+    clues.forEach(clue => {
+
+        const object = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.65),
+            new THREE.MeshStandardMaterial({
+                color: 0xe4b34d,
+                emissive: 0x4a2600
+            })
+        );
+
+        object.position.set(...clue.position);
+
+        object.userData = clue;
+
+        scene.add(object);
+
+        evidenceObjects.push(object);
+
+    });
+
+}
+
+/* -------------------------------
+   KEYBOARD
+-------------------------------- */
+
+function keyDown(event) {
+
+    keys[event.key.toLowerCase()] = true;
+
+    if (event.key.toLowerCase() === "e") {
+        interact();
+    }
+
+    if (event.key.toLowerCase() === "j") {
+        toggleJournal();
+    }
+
+    if (event.key.toLowerCase() === "r") {
+        changeWeather();
+    }
+
+}
+
+function keyUp(event) {
+
+    keys[event.key.toLowerCase()] = false;
+
+}
+
+/* -------------------------------
+   PLAYER MOVEMENT
+-------------------------------- */
+
+function updatePlayer() {
+
+    if (!player || journalOpen || activeNPC) return;
+
+    const speed = keys["shift"] ? 0.24 : 0.12;
+
+    let moveX = 0;
+    let moveZ = 0;
+
+    if (keys["w"] || keys["arrowup"]) moveZ -= 1;
+
+    if (keys["s"] || keys["arrowdown"]) moveZ += 1;
+
+    if (keys["a"] || keys["arrowleft"]) moveX -= 1;
+
+    if (keys["d"] || keys["arrowright"]) moveX += 1;
+
+    const direction = new THREE.Vector3(moveX, 0, moveZ);
+
+    if (direction.length() > 0) {
+
+        direction.normalize();
+
+        player.position.addScaledVector(direction, speed);
+
+        player.rotation.y = Math.atan2(
+            direction.x,
+            direction.z
+        );
+
+    }
+
+    player.position.x = THREE.MathUtils.clamp(
+        player.position.x, -140, 140
+    );
+
+    player.position.z = THREE.MathUtils.clamp(
+        player.position.z, -140, 140
+    );
+
+}
+
+/* -------------------------------
+   CAMERA
+-------------------------------- */
+
+function updateCamera() {
+
+    if (!player) return;
+
+    const target = new THREE.Vector3(
+        player.position.x,
+        player.position.y + 5,
+        player.position.z + 10
+    );
+
+    camera.position.lerp(target, 0.08);
+
+    camera.lookAt(
+        player.position.x,
+        player.position.y + 1.5,
+        player.position.z
+    );
+
+}
+
+/* -------------------------------
+   INTERACTION SYSTEM
+-------------------------------- */
+
+function interact() {
+
+    if (activeNPC) return;
+
+    let closestNPC = null;
+
+    let closestDistance = 3;
+
+    npcs.forEach(npc => {
+
+        const distance = player.position.distanceTo(npc.position);
+
+        if (distance < closestDistance) {
+
+            closestDistance = distance;
+
+            closestNPC = npc;
+
+        }
+
+    });
+
+    if (closestNPC) {
+
+        openNPC(closestNPC);
+
+        return;
+
+    }
+
+    let closestEvidence = null;
+
+    let evidenceDistance = 3;
+
+    evidenceObjects.forEach(object => {
+
+        const distance = player.position.distanceTo(object.position);
+
+        if (distance < evidenceDistance) {
+
+            evidenceDistance = distance;
+
+            closestEvidence = object;
+
+        }
+
+    });
+
+    if (closestEvidence) {
+
+        collectEvidence(closestEvidence);
+
+        return;
+
+    }
+
+    showToast("Nothing nearby to investigate.");
+
+}
+
+/* -------------------------------
+   NPC CONVERSATIONS
+-------------------------------- */
+
+function openNPC(npc) {
+
+    activeNPC = npc;
+
+    const data = npc.userData;
+
+    const relationship = relationships[data.name];
+
+    document.getElementById("interaction").style.display = "block";
+
+    document.getElementById("npcName").textContent =
+        data.name + " — " + data.role;
+
+    document.getElementById("dialogue").textContent =
+        data.dialogue +
+        " Personality: " +
+        data.personality +
+        ". Trust: " +
+        relationship.trust;
+
+    const choices = document.getElementById("choices");
+
+    choices.innerHTML = "";
+
+    addChoice("Friendly conversation", () => {
+
+        relationship.trust += 5;
+
+        relationship.friendship += 5;
+
+        document.getElementById("dialogue").textContent =
+            data.name + ": It was nice talking with you.";
+
+        updateJournal();
+
+    });
+
+    addChoice("Ask about their secrets", () => {
+
+        if (relationship.trust >= 10) {
+
+            document.getElementById("dialogue").textContent =
+                data.name + ": " + data.secret;
+
+            relationship.trust += 2;
+
+        } else {
+
+            document.getElementById("dialogue").textContent =
+                data.name + ": I don't know you well enough to discuss that.";
+
+        }
+
+        updateJournal();
+
+    });
+
+    addChoice("Ask about the investigation", () => {
+
+        document.getElementById("dialogue").textContent =
+            data.name + ": " + data.dialogue;
+
+    });
+
+    const canRomance =
+        detective.romance !== "none" &&
+        relationship.friendship >= 10 &&
+        (
+            detective.romance === "all" ||
+            detective.romance === data.gender
+        );
+
+    if (canRomance) {
+
+        addChoice("Express romantic interest ❤️", () => {
+
+            relationship.affection += 5;
+
+            document.getElementById("dialogue").textContent =
+                data.name +
+                ": I would like to get to know you better. ❤️";
+
+            updateJournal();
+
+        });
+
+    }
+
+}
+
+function addChoice(label, callback) {
+
+    const button = document.createElement("button");
+
+    button.textContent = label;
+
+    button.style.margin = "5px";
+
+    button.onclick = callback;
+
+    document.getElementById("choices").appendChild(button);
+
+}
+
+window.closeInteraction = function() {
+
+    activeNPC = null;
+
+    document.getElementById("interaction").style.display = "none";
+
+};
+
+window.toggleJournal = function() {
+
+    journalOpen = !journalOpen;
+
+    document.getElementById("journal").style.display =
+        journalOpen ? "block" : "none";
+
+};
+
+function updateJournal() {
+
+    const list = document.getElementById("relationshipList");
+
+    list.innerHTML = "";
+
+    Object.keys(relationships).forEach(name => {
+
+        const r = relationships[name];
+
+        const li = document.createElement("li");
+
+        li.textContent =
+            name +
+            " | Trust: " + r.trust +
+            " | Friendship: " + r.friendship +
+            " | Affection: " + r.affection;
+
+        list.appendChild(li);
+
+    });
+
+}
+
+/* -------------------------------
+   EVIDENCE COLLECTION
+-------------------------------- */
+
+function collectEvidence(object) {
+
+    const clue = object.userData;
+
+    evidence.push(clue);
+
+    scene.remove(object);
+
+    const list = document.getElementById("evidenceList");
+
+    const li = document.createElement("li");
+
+    li.textContent =
+        clue.name + " — " + clue.description;
+
+    list.appendChild(li);
+
+    evidenceObjects.splice(
+        evidenceObjects.indexOf(object),
+        1
+    );
+
+    showToast("Evidence collected: " + clue.name);
+
+}
+
+/* -------------------------------
+   WEATHER
+-------------------------------- */
+
+function changeWeather() {
+
+    if (weather === "Clear") {
+
+        weather = "Rainy";
+
+        scene.fog.color.set(0x4b5868);
+
+        scene.background.set(0x4b5868);
+
+    } else if (weather === "Rainy") {
+
+        weather = "Foggy";
+
+        scene.fog.color.set(0x87949c);
+
+        scene.background.set(0x87949c);
+
+    } else {
+
+        weather = "Clear";
+
+        scene.fog.color.set(0x8297a9);
+
+        scene.background.set(0x8297a9);
+
+    }
+
+    document.getElementById("weather").textContent =
+        "Weather: " + weather;
+
+    showToast("Weather changed to " + weather);
+
+}
+
+/* -------------------------------
+   DAY AND NIGHT
+-------------------------------- */
+
+function updateTime() {
+
+    clock += 0.001;
+
+    if (clock >= 24) clock = 0;
+
+    const hours = Math.floor(clock);
+
+    const minutes = Math.floor((clock % 1) * 60);
+
+    const suffix = hours >= 12 ? "PM" : "AM";
+
+    const displayHour = hours % 12 || 12;
+
+    document.getElementById("clock").textContent =
+        String(displayHour).padStart(2, "0") +
+        ":" +
+        String(minutes).padStart(2, "0") +
+        " " + suffix;
+
+}
+
+/* -------------------------------
+   TOAST MESSAGE
+-------------------------------- */
+
+function showToast(message) {
+
+    const toast = document.getElementById("toast");
+
+    toast.textContent = message;
+
+    toast.style.display = "block";
+
+    setTimeout(() => {
+
+        toast.style.display = "none";
+
+    }, 2500);
+
+}
+
+/* -------------------------------
+   RESIZE
+-------------------------------- */
+
+function resize() {
+
+    camera.aspect = window.innerWidth / window.innerHeight;
+
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(
+        window.innerWidth,
+        window.innerHeight
+    );
+
+}
+
+/* -------------------------------
+   GAME LOOP
+-------------------------------- */
 
 function animate() {
-  requestAnimationFrame(animate);
-  const delta = clock.getDelta();
 
-  const direction = new THREE.Vector3();
-  if(keys['w'] || keys['arrowup']) direction.z -= 1;
-  if(keys['s'] || keys['arrowdown']) direction.z += 1;
-  if(keys['a'] || keys['arrowleft']) direction.x -= 1;
-  if(keys['d'] || keys['arrowright']) direction.x += 1;
+    requestAnimationFrame(animate);
 
-  if(direction.length()>0) {
-    direction.normalize();
-    detective.position.addScaledVector(direction,6*delta);
-    detective.rotation.y = Math.atan2(direction.x,direction.z);
-  }
+    updatePlayer();
 
-  npcs.forEach((npc,i) => {
-    npc.position.x += Math.sin(clock.elapsedTime+i)*delta*0.5;
-  });
+    updateCamera();
 
-  evidence.rotation.y += delta;
-  evidence.position.y = 0.8 + Math.sin(clock.elapsedTime*2)*0.15;
+    updateTime();
 
-  camera.position.lerp(
-    new THREE.Vector3(detective.position.x, detective.position.y+7, detective.position.z+11),
-    0.08
-  );
-  camera.lookAt(detective.position.x, detective.position.y+1, detective.position.z);
+    evidenceObjects.forEach(object => {
 
-  renderer.render(scene,camera);
+        object.rotation.y += 0.015;
+
+        object.position.y =
+            0.8 + Math.sin(Date.now() * 0.002) * 0.15;
+
+    });
+
+    npcs.forEach((npc, index) => {
+
+        npc.position.x +=
+            Math.sin(Date.now() * 0.0005 + index) * 0.002;
+
+    });
+
+    renderer.render(scene, camera);
+
 }
 
-animate();
-
-addEventListener('resize',()=>{
-  camera.aspect=innerWidth/innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth,innerHeight);
-});
 </script>
+
 </body>
 </html>
